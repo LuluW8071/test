@@ -1,6 +1,6 @@
 services:
   vllm:
-    image: docker.io/vllm/vllm-openai:latest
+    image: docker.io/vllm/vllm-openai:nightly
     restart: unless-stopped
     ports:
       - "8080:8000"
