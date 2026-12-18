@@ -1,6 +1,6 @@
 services:
   vllm:
-    image: docker.io/vllm/vllm-openai:nightly
+    build: .
     restart: unless-stopped
     ports:
       - "8080:8000"
@@ -17,11 +17,11 @@ services:
       nvidia/Qwen4-35B-A3B-NVFP4
       --served-model-name qwen4-35b-a3b
       --host 0.0.0.0 --port 8000
+      --trust-remote-code
       --max-model-len 65536
       --max-num-seqs 2
       --max-num-batched-tokens 8192
       --gpu-memory-utilization 0.92
-      --cpu-offload-gb 26
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
       --reasoning-parser qwen4
