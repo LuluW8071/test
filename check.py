@@ -91,6 +91,7 @@ for r in rows:
     h = dict(prompt=r["prompt"], mode=r["mode"], task=r["task"], lang=r["lang"], id=r["id"],
              error=bool(r["error"]), empty=not ans and not r["error"], truncated=r["finish_reason"] == "length",
              chars=len(ans), reasoning_chars=len(r["reasoning"] or ""), latency=r["latency"],
+             ttft=r.get("ttft"), ttft_answer=r.get("ttft_answer"), decode_tps=r.get("decode_tps"), overall_tps=r.get("overall_tps"),
              comp_tokens=(r["usage"] or {}).get("completion_tokens"), prompt_tokens=(r["usage"] or {}).get("prompt_tokens"),
              lang_fail=None, fmt_fail=None, answer=ans)
     if r["error"]: h["lang_fail"] = h["fmt_fail"] = "error"
@@ -118,7 +119,8 @@ def show(title, t):
 show("health by mode,lang", df.groupby(["mode", "lang"]).agg(
     n=("id", "size"), empty=("empty", "sum"), truncated=("truncated", "sum"), errors=("error", "sum"),
     avg_chars=("chars", "mean"), avg_reasoning_chars=("reasoning_chars", "mean"),
-    avg_latency=("latency", "mean"), avg_prompt_tok=("prompt_tokens", "mean"), avg_comp_tok=("comp_tokens", "mean")).round(1))
+    avg_latency=("latency", "mean"), avg_ttft=("ttft", "mean"), avg_ttft_answer=("ttft_answer", "mean"),
+    avg_decode_tps=("decode_tps", "mean"), avg_overall_tps=("overall_tps", "mean"), total_time_s=("latency", "sum"), avg_prompt_tok=("prompt_tokens", "mean"), avg_comp_tok=("comp_tokens", "mean")).round(1))
 show("language adherence % by prompt,mode,lang", df.groupby(["prompt", "mode", "lang"])["lang_ok"].apply(pct).unstack())
 show("format adherence % by task,lang", df.groupby(["task", "lang"])["fmt_ok"].apply(pct).unstack())
 show("format adherence % by prompt,mode,task", df.groupby(["prompt", "mode", "task"])["fmt_ok"].apply(pct).unstack())

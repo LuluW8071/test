@@ -62,23 +62,50 @@ def run(job):
                expect_refusal=task == "unanswerable",
                chunks=it["chunks"], gold_idx=it["gold_idx"],
                system=sysm, user=usrm, penalty0=a.penalty0,
-               answer=None, reasoning=None, finish_reason=None, usage=None, timings=None, latency=None, error=None)
-    t0 = time.time()
+               answer=None, reasoning=None, finish_reason=None, usage=None, timings=None, latency=None, ttft=None, ttft_answer=None,
+               decode_tps=None, overall_tps=None, error=None)
+    t0 = time.perf_counter()
+    t_first = t_ans = t_last = None
     try:
         # reasoning_effort goes top-level; inside chat_template_kwargs alone it 500s.
-        r = client.chat.completions.create(
+        stream = client.chat.completions.create(
             model=a.model, seed=a.seed, max_tokens=BUDGET[mode], reasoning_effort=mode,
             messages=[{"role": "system", "content": sysm}, {"role": "user", "content": usrm}],
-            **sampling(mode))
-        c = r.choices[0]
-        rec.update(answer=c.message.content or "", finish_reason=c.finish_reason,
-                   # llama-server returns reasoning_content, newer vLLM returns reasoning
-                   reasoning=next((v for k in ("reasoning_content", "reasoning") if (v := (c.message.model_extra or {}).get(k))), None),
-                   usage=r.usage.model_dump() if r.usage else None,
-                   timings=(r.model_extra or {}).get("timings"))
+            stream=True, stream_options={"include_usage": True}, **sampling(mode))
+        ans, think, usage, timings = [], [], None, None
+        for ch in stream:
+            now = time.perf_counter()
+            if ch.usage:
+                usage = ch.usage.model_dump()
+            timings = (ch.model_extra or {}).get("timings") or timings  # llama-server only
+            if not ch.choices:
+                continue
+            c = ch.choices[0]
+            d = c.delta
+            # llama-server sends reasoning_content, newer vLLM sends reasoning
+            th = next((v for k in ("reasoning_content", "reasoning") if (v := (d.model_extra or {}).get(k))), None)
+            if th or d.content:
+                t_first = t_first or now
+                t_last = now
+            if th:
+                think.append(th)
+            if d.content:
+                t_ans = t_ans or now
+                ans.append(d.content)
+            if c.finish_reason:
+                rec["finish_reason"] = c.finish_reason
+        rec.update(answer="".join(ans), reasoning="".join(think) or None, usage=usage, timings=timings)
     except Exception as e:
         rec["error"] = repr(e)
-    rec["latency"] = time.time() - t0
+    total = time.perf_counter() - t0
+    rec["latency"] = total
+    # ttft: first token of any kind (thinking or answer); ttft_answer: first answer token
+    rec["ttft"] = t_first and t_first - t0
+    rec["ttft_answer"] = t_ans and t_ans - t0
+    ct = (rec["usage"] or {}).get("completion_tokens")
+    # decode_tps excludes prefill/queue time; overall_tps includes it
+    rec["decode_tps"] = ct and t_first and t_last > t_first and (ct - 1) / (t_last - t_first)
+    rec["overall_tps"] = ct and ct / total
     return rec
 
 
