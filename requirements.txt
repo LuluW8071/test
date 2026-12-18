@@ -1,0 +1,6 @@
+openai
+datasets
+ragas==0.4.4
+sentence-transformers
+tqdm
+pandas
