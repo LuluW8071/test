@@ -1,0 +1,12 @@
+FROM nvidia/cuda:12.9.1-base-ubuntu24.04
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl cuda-nvrtc-12-9 libvulkan1 mesa-vulkan-drivers libxext6 libegl1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN curl -fL -o /usr/local/bin/rustingstrata \
+        https://github.com/RustingStudio/RustingStrata/releases/latest/download/rustingstrata-linux-x86_64 \
+    && chmod 755 /usr/local/bin/rustingstrata && rustingstrata --version
+ENV STRATA_NVRTC=libnvrtc.so.12 XDG_CACHE_HOME=/cache NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+VOLUME ["/cache", "/models"]
+EXPOSE 8080
+ENTRYPOINT ["rustingstrata"]
+CMD ["serve", "--gpu", "--addr", "0.0.0.0:8080", "--models-dir", "/models"]

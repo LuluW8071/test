@@ -6,3 +6,5 @@ reports/
 data/
 ngrok.yml
 .env
+models/
+strata-cache/

@@ -1,0 +1,31 @@
+# RustingStrata: GGUF inference engine, OpenAI-compatible API on :8080 (host :8083).
+# Put .gguf files in ../models. Kernel cache persists in ../strata-cache.
+# Uses the prebuilt release binary (see Dockerfile.rustingstrata), no Rust build.
+services:
+  strata:
+    image: rustingstrata
+    build:
+      context: .
+      dockerfile: Dockerfile.rustingstrata
+    restart: unless-stopped
+    ports:
+      - "8083:8080"
+    volumes:
+      - ../models:/models
+      - ../strata-cache:/cache
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Qwen4-35B-A3B UD-Q5_K_M GGUF (39.5 GB, two shards). Pass the FIRST shard; the second
+    # (n-gram table) must sit next to it in ../models. Docs: docs/MODELS.md in the repo.
+    command: >
+      serve --gpu
+      --model /models/Qwen4-35B-A3B-UD-Q5_K_M-00001-of-00002.gguf
+      --addr 0.0.0.0:8080
+      --ctx 65536
+      --parallel 2
