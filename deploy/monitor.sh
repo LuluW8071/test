@@ -11,7 +11,16 @@ INTERVAL="${INTERVAL:-5}"
 VLLM_URL="${VLLM_URL:-http://localhost:8082}"
 CTR_CLI="$(command -v podman || command -v docker || true)"
 
-trap 'printf "\n\033[0m[monitor] stopped.\n"; exit 0' INT TERM
+TMP=$(mktemp)
+SCREEN=0; [ -t 1 ] && SCREEN=1
+cleanup() {
+  rm -f "$TMP"
+  [ "$SCREEN" = 1 ] && printf '\033[?25h\033[?1049l'   # show cursor, leave the alternate screen
+  printf '\033[0m[monitor] stopped.\n'
+  exit 0
+}
+trap cleanup INT TERM
+[ "$SCREEN" = 1 ] && printf '\033[?1049h\033[?25l'      # alternate screen + hide cursor
 
 B=$'\033[1m'; D=$'\033[2m'; G=$'\033[32m'; Y=$'\033[33m'; R=$'\033[31m'; C=$'\033[36m'; N=$'\033[0m'
 
@@ -43,6 +52,7 @@ while true; do
   SLEEP_PID=$!
   now=$(date +%s.%N)
 
+  {  # render this tick into $TMP, then redraw the screen in place
   # ---- CPU ----
   read -r _ u n s i io irq sirq st _ < /proc/stat
   total=$((u+n+s+i+io+irq+sirq+st)); idle=$((i+io))
@@ -57,7 +67,7 @@ while true; do
       END{printf "%.1f %.1f %.1f %.1f %.1f", t/1048576, (t-a)/1048576, a/1048576, st/1048576, (st-sf)/1048576}' /proc/meminfo)
   mp=$(awk -v u="$mu" -v t="$mt" 'BEGIN{printf "%.1f", (t>0)?100*u/t:0}')
 
-  printf '\n%s== %s ==%s  %s(every %ss, Ctrl+C to stop)%s\n' "$B" "$(date '+%F %T')" "$N" "$D" "$INTERVAL" "$N"
+  printf '%s== %s ==%s  %s(every %ss, Ctrl+C to stop)%s\n' "$B" "$(date '+%F %T')" "$N" "$D" "$INTERVAL" "$N"
 
   printf '%sCPU%s  %s %s  load %s/%s/%s (%s cores)\n' "$C" "$N" "$(bar "$cpu")" "$(pc "$cpu")" "$l1" "$l5" "$l15" "$ncpu"
   printf '%sRAM%s  %s %s  %s / %s GiB used, %s GiB available   swap %s / %s GiB\n' "$C" "$N" "$(bar "$mp")" "$(pc "$mp")" "$mu" "$mt" "$ma" "$su" "$st_"
@@ -115,6 +125,15 @@ while true; do
   if [ -n "$CTR_CLI" ]; then
     ctr=$("$CTR_CLI" stats --no-stream --format '{{.Name}}  cpu {{.CPUPerc}}  mem {{.MemUsage}} ({{.MemPerc}})' 2>/dev/null)
     [ -n "$ctr" ] && { printf '%sContainers%s\n' "$C" "$N"; printf '%s\n' "$ctr" | sed 's/^/   /'; }
+  fi
+
+  } > "$TMP"
+
+  if [ "$SCREEN" = 1 ]; then
+    # cursor home, rewrite every line (clearing its old tail), then clear anything below
+    printf '\033[H'; sed 's/$/\x1b[K/' "$TMP"; printf '\033[J'
+  else
+    cat "$TMP"; echo   # piped to a file: just append
   fi
 
   wait "$SLEEP_PID" 2>/dev/null   # keep the 5 s cadence; Ctrl+C interrupts here and the trap exits
