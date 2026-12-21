@@ -6,7 +6,7 @@ Compares prompts (`baseline`, `v2`) and reasoning modes (`low`, `off`) of a vLLM
 
 | File | Role |
 |---|---|
-| `deploy/` | Dockerfile + compose files to serve the model on `:8082` |
+| `deploy/` | Dockerfile + compose file to serve the model on `:8082` |
 | `src/prep_data.py` | Belebele -> `data/items.jsonl` |
 | `src/prompts.py` | Languages, tasks, prompt templates |
 | `src/gen.py` | Query the server -> `out/gen.jsonl` (resumable) |
@@ -23,7 +23,7 @@ uv venv .venv && uv pip install -p .venv/bin/python -r requirements.txt
 source .venv/bin/activate
 
 # 1. serve model (needs GPU; optional: export HF_TOKEN=... VLLM_API_KEY=...)
-podman compose -f deploy/compose.podman.yml up -d --build   # or: docker compose -f deploy/compose.vllm.yml up -d
+docker compose -f deploy/compose.qwen4-vllm.yml up -d --build
 
 # 2. data
 python src/prep_data.py --n 20            # --n 5 smoke, --n 100 full
