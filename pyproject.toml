@@ -1,0 +1,21 @@
+[project]
+name = "vllm-test"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "openai",
+    "datasets",
+    "ragas==0.4.4",
+    "sentence-transformers",
+    "tqdm",
+    "pandas",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
