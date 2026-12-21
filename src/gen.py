@@ -6,7 +6,7 @@ from prompts import LANGS, TASKS, system_msg, user_msg
 ap = argparse.ArgumentParser()
 ap.add_argument("--items", default="data/items.jsonl")
 ap.add_argument("--out", default="out/gen.jsonl")
-ap.add_argument("--base-url", default="http://localhost:8080/v1")
+ap.add_argument("--base-url", default="http://localhost:8082/v1")
 ap.add_argument("--model", default="qwen4-35b-a3b")
 ap.add_argument("--langs", nargs="+", default=LANGS)
 ap.add_argument("--modes", nargs="+", default=["low", "off"])
@@ -18,7 +18,7 @@ ap.add_argument("--seed", type=int, default=42)
 ap.add_argument("--conc", type=int, default=2)
 a = ap.parse_args()
 
-client = OpenAI(base_url=a.base_url, api_key="x", timeout=900)
+client = OpenAI(base_url=a.base_url, api_key=os.environ.get("VLLM_API_KEY") or "x", timeout=900)
 os.makedirs(os.path.dirname(a.out), exist_ok=True)
 
 items = [json.loads(l) for l in open(a.items)]

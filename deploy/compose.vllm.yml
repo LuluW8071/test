@@ -3,9 +3,9 @@ services:
     image: vllm/vllm-openai:latest
     restart: unless-stopped
     ports:
-      - "8080:8000"
+      - "8082:8000"
     volumes:
-      - ./hf-cache:/root/.cache/huggingface
+      - ../hf-cache:/root/.cache/huggingface
     environment:
       - HF_TOKEN=${HF_TOKEN:-}
     ipc: host

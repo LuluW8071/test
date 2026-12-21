@@ -3,11 +3,12 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8080:8000"
+      - "8082:8000"
     volumes:
-      - ./hf-cache:/root/.cache/huggingface:Z
+      - ../hf-cache:/root/.cache/huggingface:Z
     environment:
       - HF_TOKEN=${HF_TOKEN:-}
+      - VLLM_API_KEY=${VLLM_API_KEY:-}
     ipc: host
     security_opt:
       - label=disable
