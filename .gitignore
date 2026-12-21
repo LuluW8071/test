@@ -8,3 +8,5 @@ ngrok.yml
 .env
 models/
 strata-cache/
+frontend/node_modules/
+frontend/dist/

@@ -20,6 +20,7 @@ services:
     command: >
       nvidia/Qwen4-35B-A3B-NVFP4
       --served-model-name qwen4-35b-a3b
+      --trust-remote-code
       --host 0.0.0.0 --port 8000
       --max-model-len 65536
       --max-num-seqs 2
