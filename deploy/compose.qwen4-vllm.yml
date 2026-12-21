@@ -26,7 +26,7 @@ services:
       --max-num-seqs 8
       --max-num-batched-tokens 8192
       --gpu-memory-utilization 0.90
-      --kv-cache-dtype turboquant_k8v4
+      --kv-cache-dtype fp8
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
       --reasoning-parser qwen4
