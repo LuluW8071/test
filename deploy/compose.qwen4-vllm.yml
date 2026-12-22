@@ -9,10 +9,7 @@ services:
       - ../hf-cache:/root/.cache/huggingface
     environment:
       - HF_TOKEN=${HF_TOKEN:-}
-    # Offload regions live in /dev/shm and need 32 GiB. ipc: host uses the host's tiny /dev/shm (62 MiB free), so use a private one.
-    # Single GPU (no tensor parallel), so nothing needs the host IPC namespace.
-    ipc: private
-    shm_size: 36gb
+    ipc: host
     deploy:
       resources:
         reservations:
@@ -26,10 +23,6 @@ services:
     #   --gpu-memory-utilization 0.90 + --kv-cache-dtype fp8: GPU budget; fp8 halves KV cache size.
     #   --limit-mm-per-prompt: text only, image/video inputs disabled.
     #   --enable-prefix-caching: reuse KV of repeated prompt prefixes.
-    #   --kv-transfer-config: KV cache offload to host RAM (OffloadingConnector, vLLM docs: features/kv_offloading_usage).
-    #       cpu_bytes_to_use is in bytes, total across workers: 34359738368 = 32 GiB (half of the 64 GB host RAM).
-    #       The 32 GiB is allocated in /dev/shm, so shm_size must be larger than cpu_bytes_to_use.
-    #       block_size is in tokens and must be a multiple of the GPU KV block size (2176 for this model, per the startup error). Replaces the old --kv-offloading-* flags.
     #       UNTESTED with fp8 KV + MTP on this model: if the container exits at startup, delete this one line.
     #   --reasoning-parser qwen4: splits reasoning from the answer.
     #   --speculative-config: MTP with 4 draft tokens (was 1 for the MTP-1 results).
@@ -46,7 +39,6 @@ services:
       --kv-cache-dtype fp8
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
-      --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"block_size":2176,"cpu_bytes_to_use":34359738368}}'
       --reasoning-parser qwen4
       --speculative-config '{"method":"mtp","num_speculative_tokens":4}'
       --override-generation-config '{"temperature":0.7,"top_p":0.95,"top_k":20,"min_p":0.0}'
