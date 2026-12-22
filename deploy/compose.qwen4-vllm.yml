@@ -24,6 +24,8 @@ services:
     #   --limit-mm-per-prompt: text only, image/video inputs disabled.
     #   --enable-prefix-caching: reuse KV of repeated prompt prefixes.
     #       UNTESTED with fp8 KV + MTP on this model: if the container exits at startup, delete this one line.
+    #   --cpu-offload-gb 16: keep 16 GB of weights in host RAM, copied to the GPU every forward pass (slows decode).
+    #       UNTESTED with this NVFP4 MoE + MTP: if the container exits at startup, delete this one line.
     #   --reasoning-parser qwen4: splits reasoning from the answer.
     #   --speculative-config: MTP with 4 draft tokens (was 1 for the MTP-1 results).
     #   --override-generation-config: default sampling when a request sets none.
@@ -39,6 +41,7 @@ services:
       --kv-cache-dtype fp8
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
+      --cpu-offload-gb 16
       --reasoning-parser qwen4
       --speculative-config '{"method":"mtp","num_speculative_tokens":4}'
       --override-generation-config '{"temperature":0.7,"top_p":0.95,"top_k":20,"min_p":0.0}'
