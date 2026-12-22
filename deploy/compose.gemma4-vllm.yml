@@ -1,0 +1,37 @@
+services:
+  vllm:
+    image: gemma4-vllm
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8084:8000"
+    volumes:
+      - ../hf-cache:/root/.cache/huggingface
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    # Flags from the model card: parsers, auto tool choice, trust-remote-code. TP=1 only per the card.
+    # No MTP/speculative config: the card gives none for this model.
+    command: >
+      nvidia/Gemma-4-26B-A4B-NVFP4
+      --served-model-name gemma4-26b-a4b
+      --trust-remote-code
+      --host 0.0.0.0 --port 8000
+      --max-model-len 32768
+      --max-num-seqs 8
+      --max-num-batched-tokens 8192
+      --gpu-memory-utilization 0.90
+      --kv-cache-dtype fp8
+      --limit-mm-per-prompt '{"image":0,"video":0}'
+      --enable-prefix-caching
+      --reasoning-parser gemma4
+      --tool-call-parser gemma4
+      --enable-auto-tool-choice
+      --override-generation-config '{"temperature":1.0,"top_p":0.95}'
