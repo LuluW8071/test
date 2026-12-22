@@ -29,6 +29,7 @@ services:
       --kv-cache-dtype fp8
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
+      --kv-offloading-backend native --kv-offloading-size 12
       --reasoning-parser qwen4
       --speculative-config '{"method":"mtp","num_speculative_tokens":4}'
       --override-generation-config '{"temperature":0.7,"top_p":0.95,"top_k":20,"min_p":0.0}'
