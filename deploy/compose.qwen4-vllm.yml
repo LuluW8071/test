@@ -18,13 +18,13 @@ services:
               count: 1
               capabilities: [gpu]
     # vLLM arguments (comments can't go inside the folded string below, they would become part of the command):
-    #   --max-model-len 32768 / --max-num-seqs 8: at most 8 requests decode at once, extra ones queue.
+    #   --max-model-len 16384 / --max-num-seqs 8: at most 8 requests decode at once, extra ones queue.
     #   --max-num-batched-tokens 8192: prefill is split into 8k chunks.
     #   --gpu-memory-utilization 0.90 + --kv-cache-dtype fp8: GPU budget; fp8 halves KV cache size.
     #   --limit-mm-per-prompt: text only, image/video inputs disabled.
     #   --enable-prefix-caching: reuse KV of repeated prompt prefixes.
     #   --kv-transfer-config: KV cache offload to host RAM (OffloadingConnector, vLLM docs: features/kv_offloading_usage).
-    #       cpu_bytes_to_use is in bytes, total across workers: 12884901888 = 12 GiB (keep well under host RAM).
+    #       cpu_bytes_to_use is in bytes, total across workers: 34359738368 = 32 GiB (half of the 64 GB host RAM).
     #       block_size is in tokens, a multiple of the GPU block size. Replaces the old --kv-offloading-* flags.
     #       UNTESTED with fp8 KV + MTP on this model: if the container exits at startup, delete this one line.
     #   --reasoning-parser qwen4: splits reasoning from the answer.
@@ -35,14 +35,14 @@ services:
       --served-model-name qwen4-35b-a3b
       --trust-remote-code
       --host 0.0.0.0 --port 8000
-      --max-model-len 32768
+      --max-model-len 16384
       --max-num-seqs 8
       --max-num-batched-tokens 8192
       --gpu-memory-utilization 0.90
       --kv-cache-dtype fp8
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
-      --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"block_size":64,"cpu_bytes_to_use":12884901888}}'
+      --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_connector_extra_config":{"block_size":64,"cpu_bytes_to_use":34359738368}}'
       --reasoning-parser qwen4
       --speculative-config '{"method":"mtp","num_speculative_tokens":4}'
       --override-generation-config '{"temperature":0.7,"top_p":0.95,"top_k":20,"min_p":0.0}'
