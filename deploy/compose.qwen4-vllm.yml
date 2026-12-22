@@ -30,5 +30,5 @@ services:
       --limit-mm-per-prompt '{"image":0,"video":0}'
       --enable-prefix-caching
       --reasoning-parser qwen4
-      --speculative-config '{"method":"mtp","num_speculative_tokens":1}'
+      --speculative-config '{"method":"mtp","num_speculative_tokens":4}'
       --override-generation-config '{"temperature":0.7,"top_p":0.95,"top_k":20,"min_p":0.0}'
