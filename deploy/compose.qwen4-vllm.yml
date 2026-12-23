@@ -38,9 +38,6 @@ services:
       - --max-num-batched-tokens=2048       # max tokens processed per engine step
       - --enable-prefix-caching             # reuse shared prompt prefixes
 
-      # speed: MTP drafts tokens, main model verifies; share draft index across steps
-      - '--speculative-config={"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
-
       # sampling defaults, request values override
       - '--override-generation-config={"temperature":1.0,"top_p":0.95,"top_k":20,"min_p":0.0}'
 

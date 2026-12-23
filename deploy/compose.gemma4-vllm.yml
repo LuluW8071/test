@@ -26,7 +26,7 @@ services:
       
       - --max-model-len=24576                 # max prompt + output per request
       - --max-num-seqs=12                     # max requests running at once
-      - --max-num-batched-tokens=2048        # max tokens per engine step
+      - --max-num-batched-tokens=2048         # max tokens per engine step
       - --enable-prefix-caching               # reuse shared prompt prefixes
 
       # sampling defaults, request values override

@@ -1,0 +1,50 @@
+services:
+  vllm:
+    image: vllm/vllm-openai:qwen4
+    restart: unless-stopped
+    ports:
+      - "8082:8000" 
+    volumes:
+      - ../hf-cache:/root/.cache/huggingface 
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+      - VLLM_API_KEY=${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+      - VLLM_ENGINE_READY_TIMEOUT_S=3600
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1              # one GPU (5090)
+              capabilities: [gpu]
+    command:
+      - nvidia/Qwen4-35B-A3B-NVFP4          # model
+      - --served-model-name=qwen4-35b-a3b   # name clients use
+      - --trust-remote-code                 # run code shipped in model repo
+      - --host=0.0.0.0                      # listen inside container
+      - --port=8000                         # container port
+
+      # memory
+      - '--engram-config={"cpu_offload":true}'    # engram table in system RAM
+      - --language-model-only                     # text only, skip vision encoder
+      - --gpu-memory-utilization=0.92             # fraction of VRAM vLLM may use
+      - --kv-cache-dtype=nvfp4                    # 4-bit KV cache, saves VRAM
+      - --attention-config.indexer_kv_dtype=fp8   # 8-bit cache for sparse attention index
+
+      # concurrency
+      - --max-model-len=24576               # max prompt + output tokens per request
+      - --max-num-seqs=8                    # max requests running at once
+      - --max-num-batched-tokens=2048       # max tokens processed per engine step
+      - --enable-prefix-caching             # reuse shared prompt prefixes
+
+      # speed: MTP drafts tokens, main model verifies; share draft index across steps
+      - '--speculative-config={"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
+
+      # sampling defaults, request values override
+      - '--override-generation-config={"temperature":1.0,"top_p":0.95,"top_k":20,"min_p":0.0}'
+
+      # output parsing
+      - --enable-auto-tool-choice           # model decides when to call tools
+      - --tool-call-parser=qwen4            # turn model text into tool calls
+      - --reasoning-parser=qwen4            # split thinking from answer
