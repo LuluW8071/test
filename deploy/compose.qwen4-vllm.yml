@@ -35,7 +35,7 @@ services:
       # concurrency
       - --max-model-len=24576               # max prompt + output tokens per request
       - --max-num-seqs=8                    # max requests running at once
-      - --max-num-batched-tokens=4096       # max tokens processed per engine step
+      - --max-num-batched-tokens=2048       # max tokens processed per engine step
       - --enable-prefix-caching             # reuse shared prompt prefixes
 
       # speed: MTP drafts tokens, main model verifies; share draft index across steps

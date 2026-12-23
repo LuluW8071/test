@@ -1,48 +1,38 @@
 services:
-  vllm:
-    image: gemma4-vllm
-    build: .
-    restart: unless-stopped
+   vllm:
+    image: docker.io/vllm/vllm-openai:gemma4-0505-cu130
+    restart: always
     ports:
-      - "8084:8000"
+      - "8082:8000"
     volumes:
-      - ../hf-cache:/root/.cache/huggingface
+      - ../hf-cache:/root/.cache/huggingface 
     environment:
-      - HF_TOKEN=${HF_TOKEN:-}
-    ipc: host
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-    # vLLM arguments (comments can't go inside the folded string below, they would become part of the command):
-    #   --max-model-len 16384 / --max-num-seqs 8: at most 8 requests decode at once, extra ones queue.
-    #       The model supports 256K context; 16K keeps it comparable with the Qwen4 setup.
-    #   --max-num-batched-tokens 8192: prefill is split into 8k chunks.
-    #   --gpu-memory-utilization 0.90 + --kv-cache-dtype fp8: GPU budget; fp8 halves KV cache size
-    #       (not confirmed for Gemma-4 in the model card, remove if the engine rejects it).
-    #   --limit-mm-per-prompt: text only, image/video inputs disabled (the model itself is multimodal).
-    #   --enable-prefix-caching: reuse KV of repeated prompt prefixes.
-    #   --reasoning-parser / --tool-call-parser gemma4 + --enable-auto-tool-choice: from the model card.
-    #   --trust-remote-code: from the model card. TP=1 only (one GPU), per the card.
-    #   No --speculative-config: the card gives no MTP/draft setup for this model.
-    #   No KV offload to RAM: add --kv-transfer-config as in compose.qwen4-vllm.yml if wanted (untested here).
-    #   --override-generation-config: card's benchmark sampling (temperature 1.0, top_p 0.95); top_k is not stated.
-    command: >
-      nvidia/Gemma-4-26B-A4B-NVFP4
-      --served-model-name gemma4-26b-a4b
-      --trust-remote-code
-      --host 0.0.0.0 --port 8000
-      --max-model-len 16384
-      --max-num-seqs 8
-      --max-num-batched-tokens 8192
-      --gpu-memory-utilization 0.90
-      --kv-cache-dtype fp8
-      --limit-mm-per-prompt '{"image":0,"video":0}'
-      --enable-prefix-caching
-      --reasoning-parser gemma4
-      --tool-call-parser gemma4
-      --enable-auto-tool-choice
-      --override-generation-config '{"temperature":1.0,"top_p":0.95}'
+      - HF_TOKEN=${HF_TOKEN:-} 
+      - VLLM_API_KEY=${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+    ipc: host 
+    devices:
+      - nvidia.com/gpu=all
+      - nvidia/Gemma-4-26B-A4B-NVFP4          # experts in NVFP4
+      - --served-model-name=gemma4-26b-a4b    # name clients use
+      - --trust-remote-code                   # in model card command
+      - --host=0.0.0.0                        # listen inside container
+      - --port=8000                           # container port
+
+      # memory
+      - --language-model-only                 # text only, skip vision
+      - --gpu-memory-utilization=0.90         # fraction of VRAM vLLM may use
+      - --kv-cache-dtype=nvfp4                # 4-bit KV cache, experimental here
+      - --attention-backend=FLASHINFER        # force flash infer backend 
+      
+      - --max-model-len=24576                 # max prompt + output per request
+      - --max-num-seqs=8                      # max requests running at once
+      - --max-num-batched-tokens=2048         # max tokens per engine step
+      - --enable-prefix-caching               # reuse shared prompt prefixes
+
+      # sampling defaults, request values override
+      - '--override-generation-config={"temperature":1.0,"top_p":0.95,"top_k":64}'
+
+      # output parsing
+      - --enable-auto-tool-choice             # model decides when to call tools
+      - --tool-call-parser=gemma4             # turn model text into tool calls
+      - --reasoning-parser=gemma4             # split thinking from answer
