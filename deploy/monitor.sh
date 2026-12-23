@@ -2,13 +2,14 @@
 # Live GPU / CPU / RAM / vLLM monitor for RHEL-family hosts (RHEL, Rocky, Alma, Fedora).
 # Prints a snapshot every INTERVAL seconds until you press Ctrl+C.
 #
-#   ./monitor.sh                       # default: 5 s, vLLM on localhost:8082
-#   INTERVAL=2 VLLM_URL=http://localhost:8082 ./monitor.sh
+#   ./monitor.sh                       # default: 5 s, server on localhost:8083 (RustingStrata)
+#   INTERVAL=2 VLLM_URL=http://localhost:8082 ./monitor.sh   # vLLM instead
+#   VLLM_API_KEY=... ./monitor.sh      # lets the Strata /slots probe authenticate
 #
 # Needs: nvidia-smi (NVIDIA driver). Optional: curl (vLLM metrics), podman or docker (container stats).
 
 INTERVAL="${INTERVAL:-5}"
-VLLM_URL="${VLLM_URL:-http://localhost:8082}"
+VLLM_URL="${VLLM_URL:-http://localhost:8083}"
 CTR_CLI="$(command -v podman || command -v docker || true)"
 
 TMP=$(mktemp)
@@ -117,8 +118,18 @@ while true; do
     printf '%svLLM%s  running %s   waiting %s   KV cache %s %s   prefix-cache hit %s\n' "$C" "$N" "${run:-0}" "${wait:-0}" "$(bar "$kvp")" "$(pc "$kvp")" "$hit"
     printf '       throughput: prompt %s tok/s   generation %s tok/s   (totals: %s in / %s out)\n' "$pps" "$gps" "${pt:-0}" "${gt:-0}"
   else
-    printf '%svLLM%s  %sno metrics at %s/metrics (server down or starting)%s\n' "$C" "$N" "$D" "$VLLM_URL" "$N"
     prev_gen=""
+    # RustingStrata has no /metrics: probe /health and /slots (n_prompt_tokens_processed moves during prefill)
+    hc=$(curl -s -m 2 -o /dev/null -w '%{http_code}' "$VLLM_URL/health" 2>/dev/null)
+    if [ "$hc" = 200 ]; then
+      sl=$(curl -s -m 2 -H "Authorization: Bearer ${VLLM_API_KEY:-}" "$VLLM_URL/slots" 2>/dev/null)
+      tot=$(printf '%s' "$sl" | grep -o '"n_prompt_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+      done_=$(printf '%s' "$sl" | grep -o '"n_prompt_tokens_processed": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+      if [ "${tot:-0}" -gt 0 ] 2>/dev/null; then st_s="${Y}busy${N}: prefill ${done_:-0} / $tot prompt tok"; else st_s="${G}idle${N} (or decoding)"; fi
+      printf '%sStrata%s  health ok at %s   %s\n' "$C" "$N" "$VLLM_URL" "$st_s"
+    else
+      printf '%sServer%s  %sno response at %s (/metrics, /health): down or starting%s\n' "$C" "$N" "$D" "$VLLM_URL" "$N"
+    fi
   fi
 
   # ---- containers ----
