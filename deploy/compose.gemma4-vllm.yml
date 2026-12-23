@@ -5,7 +5,7 @@ services:
     ports:
       - "8082:8000"
     volumes:
-      - ../hf-cache:/root/.cache/huggingface 
+      - ../hf-cache:/root/.cache/huggingface:z
     environment:
       - HF_TOKEN=${HF_TOKEN:-} 
       - VLLM_API_KEY=${VLLM_API_KEY:?set VLLM_API_KEY in .env}
