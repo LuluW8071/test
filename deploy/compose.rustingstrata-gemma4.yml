@@ -29,7 +29,7 @@ services:
       --model /models/gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf
       --alias gemma4-26b-a4b
       --addr 0.0.0.0:8080
-      --api-key ${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+      --api-key ${VLLM_API_KEY}
       --allowed-hosts ${STRATA_ALLOWED_HOSTS:-localhost}
       --gpu
       --ctx 24576
