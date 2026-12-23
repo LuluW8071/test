@@ -12,6 +12,7 @@ services:
     ipc: host 
     devices:
       - nvidia.com/gpu=all
+    command:
       - nvidia/Gemma-4-26B-A4B-NVFP4          # experts in NVFP4
       - --served-model-name=gemma4-26b-a4b    # name clients use
       - --trust-remote-code                   # in model card command
@@ -20,7 +21,7 @@ services:
 
       # memory
       - --language-model-only                 # text only, skip vision
-      - --gpu-memory-utilization=0.90         # fraction of VRAM vLLM may use
+      - --gpu-memory-utilization=0.92         # fraction of VRAM vLLM may use
       - --kv-cache-dtype=nvfp4                # 4-bit KV cache, experimental here
       - --attention-backend=FLASHINFER        # force flash infer backend 
       
