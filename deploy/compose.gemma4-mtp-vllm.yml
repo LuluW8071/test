@@ -29,7 +29,7 @@ services:
       - --max-num-batched-tokens=2048        # max tokens per engine step
       - --enable-prefix-caching               # reuse shared prompt prefixes
 
-      # speed: MTP drafter proposes tokens, main model verifies (UNTESTED; needs a vLLM build with Gemma4 MTP, PR #41745)
+      # speed: MTP drafter. KNOWN BROKEN on this image (v0.20.2rc1.dev49) with the NVFP4 target: AssertionError in gemma4_mtp.py load_weights (drafter weight shape != fp4-quantized param shape)
       - '--speculative-config={"method":"mtp","model":"google/gemma-4-26B-A4B-it-assistant","num_speculative_tokens":3}'
 
       # sampling defaults, request values override
