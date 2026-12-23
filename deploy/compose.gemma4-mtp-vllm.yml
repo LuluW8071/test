@@ -1,0 +1,41 @@
+services:
+   vllm:
+    image: docker.io/vllm/vllm-openai:gemma4-0505-cu130
+    restart: always
+    ports:
+      - "8082:8000"
+    volumes:
+      - ../hf-cache:/root/.cache/huggingface:z
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-} 
+      - VLLM_API_KEY=${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+    ipc: host 
+    devices:
+      - nvidia.com/gpu=all
+    command:
+      - nvidia/Gemma-4-26B-A4B-NVFP4          # experts in NVFP4
+      - --served-model-name=gemma4-26b-a4b    # name clients use
+      - --trust-remote-code                   # in model card command
+      - --host=0.0.0.0                        # listen inside container
+      - --port=8000                           # container port
+
+      # memory
+      - --language-model-only                 # text only, skip vision
+      - --gpu-memory-utilization=0.75         # was 0.92; KV pool was ~5% used, so VRAM was mostly idle reservation
+      - --kv-cache-dtype=fp8                  # 8-bit KV cache (nvfp4 unsupported by the backend Gemma needs)
+      
+      - --max-model-len=24576                 # max prompt + output per request
+      - --max-num-seqs=12                     # max requests running at once
+      - --max-num-batched-tokens=2048        # max tokens per engine step
+      - --enable-prefix-caching               # reuse shared prompt prefixes
+
+      # speed: MTP drafter proposes tokens, main model verifies (UNTESTED; needs a vLLM build with Gemma4 MTP, PR #41745)
+      - '--speculative-config={"method":"mtp","model":"google/gemma-4-26B-A4B-it-assistant","num_speculative_tokens":3}'
+
+      # sampling defaults, request values override
+      - '--override-generation-config={"temperature":1.0,"top_p":0.95,"top_k":64}'
+
+      # output parsing
+      - --enable-auto-tool-choice             # model decides when to call tools
+      - --tool-call-parser=gemma4             # turn model text into tool calls
+      - --reasoning-parser=gemma4             # split thinking from answer

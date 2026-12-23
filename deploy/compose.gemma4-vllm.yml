@@ -21,12 +21,12 @@ services:
 
       # memory
       - --language-model-only                 # text only, skip vision
-      - --gpu-memory-utilization=0.92         # fraction of VRAM vLLM may use
+      - --gpu-memory-utilization=0.75         # was 0.92; KV pool was ~5% used, so VRAM was mostly idle reservation
       - --kv-cache-dtype=fp8                  # 8-bit KV cache (nvfp4 unsupported by the backend Gemma needs)
       
       - --max-model-len=24576                 # max prompt + output per request
-      - --max-num-seqs=8                      # max requests running at once
-      - --max-num-batched-tokens=2048         # max tokens per engine step
+      - --max-num-seqs=12                     # max requests running at once
+      - --max-num-batched-tokens=2048        # max tokens per engine step
       - --enable-prefix-caching               # reuse shared prompt prefixes
 
       # sampling defaults, request values override
