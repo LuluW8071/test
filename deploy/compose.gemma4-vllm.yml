@@ -23,7 +23,6 @@ services:
       - --language-model-only                 # text only, skip vision
       - --gpu-memory-utilization=0.92         # fraction of VRAM vLLM may use
       - --kv-cache-dtype=nvfp4                # 4-bit KV cache, experimental here
-      - --attention-backend=FLASHINFER        # force flash infer backend 
       
       - --max-model-len=24576                 # max prompt + output per request
       - --max-num-seqs=8                      # max requests running at once
