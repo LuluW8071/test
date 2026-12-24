@@ -40,4 +40,4 @@ services:
       - --enable-auto-tool-choice             # model decides when to call tools
       - --tool-call-parser=gemma4             # turn model text into tool calls
       - --reasoning-parser=gemma4             # split thinking from answer
-      - --structured-outputs-config '{"backend":"xgrammar","disable_any_whitespace":true}'
+      - '--structured-outputs-config={"backend":"xgrammar","disable_any_whitespace":true}'
