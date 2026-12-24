@@ -22,8 +22,7 @@ services:
       # memory
       - --language-model-only                 # text only, skip vision
       - --gpu-memory-utilization=0.75
-      - --kv-cache-dtype=turboquant_4bit_nc
-      - --attention-backend=turboquant
+      - --kv-cache-dtype=fp8
       - --kv-offloading-backend=native
       - --kv-offloading-size=16               # GiB of host RAM
       
