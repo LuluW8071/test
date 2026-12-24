@@ -1,0 +1,43 @@
+services:
+   vllm:
+    image: docker.io/vllm/vllm-openai:gemma4-0505-cu130
+    restart: always
+    ports:
+      - "8082:8000"
+    volumes:
+      - ../hf-cache:/root/.cache/huggingface:z
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-} 
+      - VLLM_API_KEY=${VLLM_API_KEY:?set VLLM_API_KEY in .env}
+    ipc: host 
+    devices:
+      - nvidia.com/gpu=all
+    command:
+      - luluw/Gemma-4-26B-A4B-NVFP4-en-ne-latin_ne-80k-trim   # NVFP4, vocab trimmed to 80k (en, ne, latin_ne)
+      - --served-model-name=gemma4-26b-a4b-ne   # name clients use
+      - --trust-remote-code                   # in model card command
+      - --host=0.0.0.0                        # listen inside container
+      - --port=8000                           # container port
+
+      # memory
+      - --language-model-only                 # text only, skip vision
+      - --gpu-memory-utilization=0.8
+      - --kv-cache-dtype=fp8
+      
+      - --max-model-len=24576                 # max prompt + output per request
+      - --max-num-seqs=8                      # max requests running at once
+      - --max-num-batched-tokens=2048         # max tokens per engine step
+      - --enable-prefix-caching               # reuse shared prompt prefixes
+
+      # decode speed
+      - --async-scheduling                    # overlap CPU scheduling with the GPU step
+      - --max-cudagraph-capture-size=16       # CUDA graphs cover every batch size up to max-num-seqs
+
+      # sampling defaults, request values override
+      - '--override-generation-config={"temperature":1.0,"top_p":0.95,"top_k":64}'
+
+      # output parsing
+      - --enable-auto-tool-choice             # model decides when to call tools
+      - --tool-call-parser=gemma4             # turn model text into tool calls
+      - --reasoning-parser=gemma4             # split thinking from answer
+      - '--structured-outputs-config={"backend":"xgrammar","disable_any_whitespace":true}'

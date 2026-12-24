@@ -25,7 +25,7 @@ services:
       - --kv-cache-dtype=fp8
       
       - --max-model-len=24576                 # max prompt + output per request
-      - --max-num-seqs=8                     # max requests running at once
+      - --max-num-seqs=8                      # max requests running at once
       - --max-num-batched-tokens=2048         # max tokens per engine step
       - --enable-prefix-caching               # reuse shared prompt prefixes
 
