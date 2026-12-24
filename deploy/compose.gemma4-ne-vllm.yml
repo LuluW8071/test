@@ -21,7 +21,7 @@ services:
 
       # memory
       - --language-model-only                 # text only, skip vision
-      - --gpu-memory-utilization=0.8
+      - --gpu-memory-utilization=0.92
       - --kv-cache-dtype=fp8
       
       - --max-model-len=24576                 # max prompt + output per request

@@ -3,12 +3,27 @@
 # Prints a snapshot every INTERVAL seconds until you press Ctrl+C.
 #
 #   ./monitor.sh                       # default: 5 s, vLLM on localhost:8082
-#   INTERVAL=2 VLLM_URL=http://localhost:8082 ./monitor.sh
+#   ./monitor.sh -p 8083 -i 2          # other port, 2 s refresh
+#   ./monitor.sh -u http://10.0.0.5:8082
+#   INTERVAL=2 VLLM_URL=http://localhost:8082 ./monitor.sh   # env vars still work
+#
+# Flags: -p PORT   vLLM port on localhost      -u URL   full vLLM base URL (wins over -p)
+#        -i SECS   refresh interval            -h       this help
 #
 # Needs: nvidia-smi (NVIDIA driver). Optional: curl (vLLM metrics), podman or docker (container stats).
 
 INTERVAL="${INTERVAL:-5}"
 VLLM_URL="${VLLM_URL:-http://localhost:8082}"
+
+while getopts "p:u:i:h" opt; do
+  case "$opt" in
+    p) VLLM_URL="http://localhost:$OPTARG" ;;
+    u) VLLM_URL="${OPTARG%/}" ;;
+    i) INTERVAL="$OPTARG" ;;
+    h) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "usage: $0 [-p port] [-u url] [-i seconds] [-h]" >&2; exit 2 ;;
+  esac
+done
 CTR_CLI="$(command -v podman || command -v docker || true)"
 
 TMP=$(mktemp)
