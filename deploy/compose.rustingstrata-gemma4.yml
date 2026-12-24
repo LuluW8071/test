@@ -17,9 +17,10 @@ services:
       - ../strata-cache:/cache:z
     ipc: host
     environment:
-      # Gemma 4 expert offload: share of VRAM for resident experts (default 0.9); the rest run on the CPU from RAM.
-      # Lower it (e.g. 0.8) if you hit OOM or want VRAM free for another process.
-      - STRATA_DS_GPU_FRACTION=0.9
+      # Gemma 4: keep as many experts as possible in VRAM (default 0.9); the rest run on the CPU from RAM.
+      # Lower it (e.g. 0.9) on OOM. STRATA_G4_PROF=1 prints prefill/decode timings.
+      - STRATA_DS_GPU_FRACTION=0.92
+      - STRATA_G4_PROF=1
     deploy:
       resources:
         reservations:
@@ -42,6 +43,7 @@ services:
       --threads 16
       --cache-ram 16384
       --arena
+      --vram-margin 256
       --temp 1.0
       --top-k 64
       --top-p 0.95

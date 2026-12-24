@@ -21,8 +21,11 @@ services:
 
       # memory
       - --language-model-only                 # text only, skip vision
-      - --gpu-memory-utilization=0.75         # was 0.92; KV pool was ~5% used, so VRAM was mostly idle reservation
-      - --kv-cache-dtype=fp8                  # 8-bit KV cache (nvfp4 unsupported by the backend Gemma needs)
+      - --gpu-memory-utilization=0.75
+      - --kv-cache-dtype=turboquant_4bit_nc
+      - --attention-backend=turboquant
+      - --kv-offloading-backend=native
+      - --kv-offloading-size=16               # GiB of host RAM
       
       - --max-model-len=24576                 # max prompt + output per request
       - --max-num-seqs=8                     # max requests running at once
